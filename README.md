@@ -1,6 +1,6 @@
 # Online Booking System
 
-Ứng dụng web đặt vé xem biểu diễn nghệ thuật trực tuyến theo báo cáo Project II.
+Ứng dụng web đặt vé xem biểu diễn nghệ thuật trực tuyến.
 
 ## Công nghệ
 

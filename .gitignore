@@ -1,0 +1,10 @@
+target/
+.mvn/wrapper/maven-wrapper.jar
+.mvn/apache-maven-*/
+.mvn/apache-maven-*.zip
+*.log
+.idea/
+.vscode/
+*.iml
+*.db
+*.mv.db

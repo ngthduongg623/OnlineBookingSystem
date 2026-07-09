@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ve giao - OBS</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <style>
+        @media print {
+            .topbar, .print-actions {
+                display: none;
+            }
+
+            body {
+                background: #fff;
+            }
+
+            .page {
+                margin: 0;
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+<header class="topbar"><a class="brand" th:href="@{/delivery}">OBS</a><nav><a th:href="@{/delivery}">Giao ve</a></nav></header>
+<main class="page narrow">
+    <section class="summary">
+        <h1 th:text="'Ve giao #' + ${order.id}">Ve giao</h1>
+        <p><strong>Khach hang:</strong> <span th:text="${order.customer.fullName}"></span></p>
+        <p><strong>Dien thoai:</strong> <span th:text="${order.customer.phone ?: 'Chua cap nhat'}"></span></p>
+        <p><strong>Dia chi giao:</strong> <span th:text="${order.deliveryAddress}"></span></p>
+        <p><strong>Chuong trinh:</strong> <span th:text="${order.showtime.program.title}"></span></p>
+        <p><strong>Suat dien:</strong> <span th:text="${#temporals.format(order.showtime.startsAt, 'HH:mm dd/MM/yyyy')}"></span></p>
+        <p><strong>Tong tien thu:</strong> <span th:text="${#numbers.formatDecimal(order.totalAmount, 0, 'COMMA', 0, 'POINT')} + ' VND'"></span></p>
+    </section>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Ghe</th><th>Hang</th><th>Gia</th></tr></thead>
+            <tbody>
+            <tr th:each="item : ${items}">
+                <td th:text="${item.seat.displayName}"></td>
+                <td th:text="${item.seat.tier}"></td>
+                <td th:text="${#numbers.formatDecimal(item.unitPrice, 0, 'COMMA', 0, 'POINT')} + ' VND'"></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <p class="muted">Nhan vien giao ve thu dung so tien tren phieu. Neu khach tu choi nhan ve, cap nhat trang thai "Khach tu choi" tren he thong de giai phong ghe.</p>
+    <div class="print-actions">
+        <button class="button primary" type="button" onclick="window.print()">In ve</button>
+        <a class="button ghost" th:href="@{/delivery}">Quay lai</a>
+    </div>
+</main>
+</body>
+</html>

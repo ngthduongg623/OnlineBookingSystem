@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Quản lý - OBS</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header class="topbar"><a class="brand" th:href="@{/}">OBS</a><nav><a th:href="@{/}">Chương trình</a><a th:href="@{/account}">Tài khoản</a></nav></header>
+<main class="page">
+    <div class="alert success" th:if="${success}" th:text="${success}"></div>
+    <div class="alert error" th:if="${error}" th:text="${error}"></div>
+    <section class="admin-grid">
+        <div>
+            <h1>Quản lý hệ thống</h1>
+            <section class="panel">
+                <h2>Tạo suất diễn</h2>
+                <form th:action="@{/admin/showtimes}" method="post" class="grid-form">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                    <label>Tên chương trình<input name="title" required></label>
+                    <label>Địa điểm<input name="venue" required></label>
+                    <label>Thời gian<input type="datetime-local" name="startsAt" required></label>
+                    <label>Giá gốc<input type="number" name="basePrice" min="0" value="350000" required></label>
+                    <label>Giảm giá %<input type="number" name="discountPercent" min="0" max="100" value="0"></label>
+                    <label class="full">Mô tả<textarea name="description" rows="3" required></textarea></label>
+                    <button class="button primary full" type="submit">Tạo suất diễn và 200 ghế</button>
+                </form>
+            </section>
+        </div>
+        <aside class="panel report-card">
+            <h2>Thống kê tháng này</h2>
+            <p class="metric" th:text="${#numbers.formatDecimal(report.revenue(), 0, 'COMMA', 0, 'POINT')} + ' VND'"></p>
+            <p class="muted">Đơn thành công: <strong th:text="${report.successfulOrders()}"></strong> / <span th:text="${report.totalOrders()}"></span></p>
+            <form th:action="@{/admin/report}" method="get" class="stack">
+                <label>Từ ngày<input type="date" name="from"></label>
+                <label>Đến ngày<input type="date" name="to"></label>
+                <button class="button ghost" type="submit">Xem báo cáo</button>
+            </form>
+        </aside>
+    </section>
+    <section class="panel">
+        <h2>Đơn vé giấy</h2>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Mã</th><th>Khách</th><th>Chương trình</th><th>Trạng thái</th><th>Nhân viên</th><th>Số tiền</th><th></th></tr></thead>
+                <tbody>
+                <tr th:each="order : ${orders}">
+                    <td th:text="'#' + ${order.id}"></td>
+                    <td th:text="${order.customer.fullName}"></td>
+                    <td th:text="${order.showtime.program.title}"></td>
+                    <td><span class="status" th:text="${order.status}"></span></td>
+                    <td th:text="${order.deliveryStaff != null ? order.deliveryStaff.fullName : 'Chưa phân công'}"></td>
+                    <td th:text="${#numbers.formatDecimal(order.totalAmount, 0, 'COMMA', 0, 'POINT')} + ' VND'"></td>
+                    <td class="actions">
+                        <form th:if="${order.status.name() == 'WAITING_ASSIGNMENT'}" th:each="member : ${staff}" th:action="@{/admin/orders/{id}/assign/{staffId}(id=${order.id},staffId=${member.id})}" method="post">
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                            <button class="button ghost" type="submit" th:text="'Giao cho ' + ${member.username}"></button>
+                        </form>
+                        <form th:if="${order.status.name() == 'DELIVERED'}" th:action="@{/admin/orders/{id}/fund(id=${order.id})}" method="post">
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                            <button class="button primary" type="submit">Xác nhận nộp quỹ</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>

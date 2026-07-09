@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Báo cáo - OBS</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header class="topbar"><a class="brand" th:href="@{/}">OBS</a><nav><a th:href="@{/admin}">Quản lý</a></nav></header>
+<main class="page">
+    <h1>Báo cáo doanh thu</h1>
+    <section class="summary">
+        <p><strong>Khoảng thời gian:</strong> <span th:text="${#temporals.format(report.from(), 'dd/MM/yyyy')}"></span> - <span th:text="${#temporals.format(report.to(), 'dd/MM/yyyy')}"></span></p>
+        <p><strong>Doanh thu:</strong> <span th:text="${#numbers.formatDecimal(report.revenue(), 0, 'COMMA', 0, 'POINT')} + ' VND'"></span></p>
+        <p><strong>Tổng đơn:</strong> <span th:text="${report.totalOrders()}"></span></p>
+        <p><strong>Đơn thành công:</strong> <span th:text="${report.successfulOrders()}"></span></p>
+    </section>
+    <section class="panel">
+        <h2>Doanh thu va ty le ghe ban duoc theo suat dien</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th>Chuong trinh</th>
+                    <th>Thoi gian</th>
+                    <th>Ghe da ban</th>
+                    <th>Ty le</th>
+                    <th>Doanh thu</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="row : ${report.showtimeReports()}">
+                    <td th:text="${row.showtime().program.title}"></td>
+                    <td th:text="${#temporals.format(row.showtime().startsAt, 'HH:mm dd/MM/yyyy')}"></td>
+                    <td th:text="|${row.soldSeats()}/${row.totalSeats()}|"></td>
+                    <td th:text="|${#numbers.formatDecimal(row.soldPercent(), 1, 'COMMA', 1, 'POINT')}%|"></td>
+                    <td th:text="${#numbers.formatDecimal(row.revenue(), 0, 'COMMA', 0, 'POINT')} + ' VND'"></td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(report.showtimeReports())}">
+                    <td colspan="5">Khong co suat dien trong khoang thoi gian da chon.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>

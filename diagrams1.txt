@@ -1,0 +1,72 @@
+	@startuml
+	state "Trang chủ\nDanh sách suất diễn" as Home
+	state "Đăng nhập" as Login
+	state "Chọn ghế\n/booking/{showtimeId}" as Seat
+	state "Xác nhận đặt vé\nPOST /booking" as Checkout
+	state "Danh sách đơn\n/orders" as Orders
+	state "Chi tiết đơn\n/orders/{orderId}" as Detail
+	
+	[*] --> Home
+	Home --> Seat : chọn suất diễn
+	Seat --> Login : chưa đăng nhập
+	Login --> Seat : đăng nhập thành công
+	Seat --> Checkout : chọn ghế + thanh toán
+	Checkout --> Orders : tạo đơn thành công
+	Orders --> Detail : xem chi tiết
+	Orders --> Orders : hủy đơn tiền mặt
+	Detail --> Orders : quay lại
+	@enduml
+
+    @startuml
+	state "Đăng nhập" as Login
+	state "Bảng giao vé\n/delivery" as Delivery
+	state "Cập nhật đã giao\nPOST /delivery/{id}/delivered" as Delivered
+	state "Hủy do từ chối\nPOST /delivery/{id}/cancel" as Cancel
+	
+	[*] --> Login
+	Login --> Delivery : role DELIVERY_STAFF
+	Delivery --> Delivered : bấm Đã giao
+	Delivery --> Cancel : bấm Hủy đơn
+	Delivered --> Delivery : cập nhật danh sách
+	Cancel --> Delivery : trả ghế về còn trống
+	@enduml
+
+    @startuml
+	state "Đăng nhập" as Login
+	state "Quản lý hệ thống\n/admin" as Admin
+	state "Tạo suất diễn\nPOST /admin/showtimes" as CreateShow
+	state "Phân công giao vé\nPOST /admin/orders/{id}/assign/{staffId}" as Assign
+	state "Xác nhận nộp quỹ\nPOST /admin/orders/{id}/fund" as Fund
+	state "Báo cáo\n/admin/report" as Report
+	
+	[*] --> Login
+	Login --> Admin : role ADMIN
+	Admin --> CreateShow : nhập form suất diễn
+	CreateShow --> Admin : sinh 200 ghế
+	Admin --> Assign : chọn nhân viên
+	Assign --> Admin : đơn chuyển DELIVERING
+	Admin --> Fund : xác nhận đơn DELIVERED
+	Fund --> Admin : đơn chuyển FUND_CONFIRMED
+	Admin --> Report : chọn khoảng ngày
+	Report --> Admin : quay lại
+	@enduml
+
+    @startuml
+	state "Trang chủ" as Home
+	state "Đăng ký\n/register" as Register
+	state "Đăng nhập\n/login" as Login
+	state "Tài khoản\n/account" as Account
+	state "Đổi mật khẩu\nPOST /account/password" as Password
+	state "Đăng xuất\nPOST /logout" as Logout
+	
+	[*] --> Home
+	Home --> Register : tạo tài khoản
+	Register --> Login : đăng ký thành công
+	Home --> Login : đăng nhập
+	Login --> Home : đăng nhập thành công
+	Home --> Account : đã xác thực
+	Account --> Password : đổi mật khẩu
+	Password --> Account : cập nhật thành công/lỗi
+	Account --> Logout : đăng xuất
+	Logout --> Home
+	@enduml

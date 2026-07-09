@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Đăng nhập - OBS</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<main class="auth-shell">
+    <section class="auth-panel">
+        <h1>Đăng nhập</h1>
+        <p class="muted">Truy cập hệ thống đặt vé biểu diễn nghệ thuật.</p>
+        <div class="alert success" th:if="${success}" th:text="${success}"></div>
+        <div class="alert error" th:if="${param.error}">Tên đăng nhập hoặc mật khẩu không đúng.</div>
+        <form th:action="@{/login}" method="post" class="stack">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            <label>Tên đăng nhập hoặc email
+                <input name="username" autocomplete="username" required>
+            </label>
+            <label>Mật khẩu
+                <input type="password" name="password" autocomplete="current-password" required>
+            </label>
+            <button class="button primary" type="submit">Đăng nhập</button>
+        </form>
+        <p class="small">Chưa có tài khoản? <a th:href="@{/register}">Tạo tài khoản khách hàng</a></p>
+        <p class="small muted">Tài khoản mẫu: admin / shipper / customer, mật khẩu Password1.</p>
+    </section>
+</main>
+</body>
+</html>

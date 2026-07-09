@@ -1,0 +1,358 @@
+@startuml
+		class BookingController {
+			+home(model)
+			+booking(showtimeId, model)
+			+createBooking(request, principal)
+			+orders(model, principal)
+			+orderDetail(orderId, model, principal)
+			+cancelOrder(orderId, principal)
+		}
+		class BookingService {
+			+activeShowtimes()
+			+seatsForShowtime(showtimeId)
+			+priceFor(showtime, seat)
+			+createOrder(username, request)
+			+cancelCustomerOrder(username, orderId)
+		}
+		class BookingRequest {
+			+showtimeId: Long
+			+seatIds: List<Long>
+			+paymentMethod: PaymentMethod
+			+deliveryAddress: String
+		}
+		class UserAccount
+		class Showtime
+		class Seat
+		class TicketOrder
+		class OrderItem
+		
+		BookingController --> BookingService
+		BookingController --> BookingRequest
+		BookingService --> UserAccount
+		BookingService --> Showtime
+		BookingService --> Seat
+		BookingService --> TicketOrder
+		BookingService --> OrderItem
+		TicketOrder "1" o-- "*" OrderItem
+		Showtime "1" o-- "*" Seat
+		Showtime "1" o-- "*" TicketOrder
+		UserAccount "1" o-- "*" TicketOrder : customer
+		OrderItem "*" --> "1" Seat
+@enduml
+
+@startuml
+		actor "Khách hàng" as Customer
+		boundary "booking/showtime.html" as View
+		control "BookingController" as Controller
+		control "BookingService" as Service
+		database "Repositories" as Repo
+		database "OBS Database" as DB
+		
+		Customer -> View : chọn suất diễn và ghế
+		View -> Controller : POST /booking(request)
+		Controller -> Service : createOrder(username, request)
+		Service -> Repo : find showtime, customer
+		Repo -> DB : SELECT showtimes, users
+		Service -> Repo : lockAllById(seatIds)
+		Repo -> DB : SELECT seats FOR UPDATE
+		Service -> Service : kiểm tra ghế AVAILABLE\nvà tính unitPrice
+		alt Thanh toán thẻ
+		Service -> Repo : save TicketOrder(PAID, paidAt)
+		else Tiền mặt
+		Service -> Repo : save TicketOrder(WAITING_ASSIGNMENT,\ndeliveryAddress)
+		end
+		loop mỗi ghế đã chọn
+		Service -> Repo : seat.status = SOLD\nsave OrderItem
+		Repo -> DB : UPDATE seats; INSERT order_items
+		end
+		Service --> Controller : TicketOrder
+		Controller --> View : redirect /orders + thông báo
+		View --> Customer : danh sách đơn hàng
+@enduml
+
+@startuml
+		class DeliveryController {
+			+delivery(model, principal)
+			+delivered(orderId, principal)
+			+cancel(orderId, principal)
+		}
+		class BookingService {
+			+markDelivered(username, orderId)
+			+cancelDelivery(username, orderId)
+			-cancelOrder(order)
+		}
+		class TicketOrderRepository {
+			+findAssignedOrders(username, statuses)
+			+findById(orderId)
+		}
+		class OrderItemRepository {
+			+findWithSeatsByOrderId(orderId)
+		}
+		class TicketOrder {
+			+status: OrderStatus
+			+paidAt: LocalDateTime
+			+deliveredAt: LocalDateTime
+		}
+		class Seat {
+			+status: SeatStatus
+		}
+		
+		DeliveryController --> TicketOrderRepository
+		DeliveryController --> BookingService
+		BookingService --> TicketOrderRepository
+		BookingService --> OrderItemRepository
+		TicketOrder "1" o-- "*" OrderItem
+		OrderItem "*" --> "1" Seat
+		TicketOrder "*" --> "0..1" UserAccount : deliveryStaff
+@enduml
+
+@startuml
+		actor "Nhân viên giao vé" as Staff
+		boundary "delivery/index.html" as View
+		control "DeliveryController" as Controller
+		control "BookingService" as Service
+		database "TicketOrderRepository" as Orders
+		database "OrderItemRepository" as Items
+		database "OBS Database" as DB
+		
+		Staff -> View : mở trang Giao vé
+		View -> Controller : GET /delivery
+		Controller -> Orders : findAssignedOrders(username, DELIVERING)
+		Orders -> DB : SELECT assigned cash orders
+		Controller --> View : danh sách đơn đang giao
+		
+		alt khách nhận vé và trả tiền
+		Staff -> View : bấm "Đã giao"
+		View -> Controller : POST /delivery/{id}/delivered
+		Controller -> Service : markDelivered(username, id)
+		Service -> Orders : findById(id)
+		Service -> Service : kiểm tra đúng nhân viên\nvà trạng thái DELIVERING
+		Service -> DB : UPDATE ticket_orders\nstatus=DELIVERED, paidAt, deliveredAt
+		else khách từ chối
+		Staff -> View : bấm "Hủy đơn"
+		View -> Controller : POST /delivery/{id}/cancel
+		Controller -> Service : cancelDelivery(username, id)
+		Service -> Orders : findById(id)
+		Service -> Items : findWithSeatsByOrderId(id)
+		Service -> DB : UPDATE ticket_orders status=CANCELLED
+		loop từng dòng vé
+		Service -> DB : UPDATE seats status=AVAILABLE
+		end
+		end
+		Controller --> View : redirect /delivery
+@enduml
+
+@startuml
+		class AdminController {
+			+admin(model)
+			+assign(orderId, staffId)
+			+fund(orderId)
+			+createShowtime(form)
+			+report(from, to, model)
+		}
+		class AdminService {
+			+cashOrders()
+			+assignDelivery(orderId, staffId)
+			+confirmFund(orderId)
+			+createProgramAndShowtime(...)
+			+report(from, to)
+			-createSeats(showtime)
+		}
+		class UserService {
+			+deliveryStaff()
+		}
+		class Program
+		class Showtime
+		class Seat
+		class TicketOrder
+		class ReportSummary
+		
+		AdminController --> AdminService
+		AdminController --> UserService
+		AdminService --> Program
+		AdminService --> Showtime
+		AdminService --> Seat
+		AdminService --> TicketOrder
+		AdminService --> ReportSummary
+		Program "1" o-- "*" Showtime
+		Showtime "1" o-- "200" Seat
+		Showtime "1" o-- "*" TicketOrder
+@enduml
+
+@startuml
+		actor "Quản lý" as Admin
+		boundary "admin/index.html" as View
+		control "AdminController" as Controller
+		control "AdminService" as Service
+		database "Repositories" as Repo
+		database "OBS Database" as DB
+		
+		Admin -> View : nhập thông tin suất diễn
+		View -> Controller : POST /admin/showtimes
+		Controller -> Service : createProgramAndShowtime(...)
+		Service -> Repo : save Program
+		Service -> Repo : save Showtime
+		loop A..J, 1..20
+		Service -> Repo : save Seat(tier, multiplier, AVAILABLE)
+		end
+		Repo -> DB : INSERT programs, showtimes, seats
+		Controller --> View : tạo thành công
+		
+		Admin -> View : chọn đơn chờ phân công
+		View -> Controller : POST /admin/orders/{id}/assign/{staffId}
+		Controller -> Service : assignDelivery(orderId, staffId)
+		Service -> Repo : find order, staff
+		Service -> DB : UPDATE ticket_orders\nstaff, status=DELIVERING
+		
+		Admin -> View : xác nhận nộp quỹ
+		View -> Controller : POST /admin/orders/{id}/fund
+		Controller -> Service : confirmFund(orderId)
+		Service -> DB : UPDATE ticket_orders\nstatus=FUND_CONFIRMED
+		
+		Admin -> View : chọn khoảng báo cáo
+		View -> Controller : GET /admin/report?from&to
+		Controller -> Service : report(from, to)
+		Service -> Repo : sumRevenue(), count...
+		Repo -> DB : SELECT aggregate
+		Controller --> View : ReportSummary
+@enduml
+
+@startuml
+		class AuthController {
+			+login()
+			+register(model)
+			+register(registrationForm, bindingResult)
+		}
+		class AccountController {
+			+account()
+			+password(newPassword, confirmPassword, principal)
+		}
+		class UserService {
+			+registerCustomer(form)
+			+changePassword(username, newPassword, confirmPassword)
+			+deliveryStaff()
+		}
+		class CustomUserDetailsService
+		class SecurityConfig
+		class RegistrationForm
+		class UserAccount {
+			+username
+			+email
+			+passwordHash
+			+role
+			+enabled
+		}
+		
+		AuthController --> UserService
+		AuthController --> RegistrationForm
+		AccountController --> UserService
+		UserService --> UserAccount
+		CustomUserDetailsService --> UserAccount
+		SecurityConfig --> CustomUserDetailsService
+		SecurityConfig --> UserService : PasswordEncoder/BCrypt
+@enduml
+
+@startuml
+		actor "Người dùng" as User
+		boundary "auth/register.html\naccount/index.html" as View
+		control "AuthController / AccountController" as Controller
+		control "UserService" as Service
+		database "UserAccountRepository" as Repo
+		database "OBS Database" as DB
+		
+		User -> View : nhập thông tin đăng ký
+		View -> Controller : POST /register
+		Controller -> Service : registerCustomer(form)
+		Service -> Service : kiểm tra confirmPassword
+		Service -> Repo : existsByUsername(), existsByEmail()
+		Repo -> DB : SELECT users
+		Service -> Service : BCrypt encode password
+		Service -> Repo : save UserAccount(role=CUSTOMER)
+		Repo -> DB : INSERT users
+		Controller --> View : redirect /login
+		
+		User -> View : nhập mật khẩu mới
+		View -> Controller : POST /account/password
+		Controller -> Service : changePassword(username, new, confirm)
+		Service -> Service : kiểm tra trùng khớp và regex
+		Service -> Repo : findByUsername(username)
+		Service -> Service : BCrypt encode password
+		Service -> DB : UPDATE users.password_hash
+		Controller --> View : redirect /account
+@enduml
+
+@startuml
+		entity "users" as users {
+			*id : bigint <<PK>>
+			--
+			username : varchar(80) <<UK>>
+			email : varchar(160) <<UK>>
+			password_hash : varchar(255)
+			full_name : varchar(120)
+			phone : varchar(30)
+			role : varchar(30)
+			enabled : bit
+		}
+		
+		entity "programs" as programs {
+			*id : bigint <<PK>>
+			--
+			title : varchar(160)
+			venue : varchar(120)
+			description : varchar(1000)
+			poster_url : varchar(500)
+		}
+		
+		entity "showtimes" as showtimes {
+			*id : bigint <<PK>>
+			--
+			program_id : bigint <<FK>>
+			starts_at : datetime2
+			base_price : decimal(12,2)
+			discount_percent : int
+			active : bit
+		}
+		
+		entity "seats" as seats {
+			*id : bigint <<PK>>
+			--
+			showtime_id : bigint <<FK>>
+			row_label : varchar(4)
+			seat_number : int
+			tier : varchar(20)
+			price_multiplier : decimal(5,2)
+			status : varchar(20)
+		}
+		
+		entity "ticket_orders" as orders {
+			*id : bigint <<PK>>
+			--
+			customer_id : bigint <<FK>>
+			delivery_staff_id : bigint <<FK, nullable>>
+			showtime_id : bigint <<FK>>
+			payment_method : varchar(30)
+			status : varchar(30)
+			total_amount : decimal(14,2)
+			delivery_address : varchar(500)
+			created_at : datetime2
+			paid_at : datetime2
+			delivered_at : datetime2
+			fund_confirmed_at : datetime2
+		}
+		
+		entity "order_items" as items {
+			*id : bigint <<PK>>
+			--
+			ticket_order_id : bigint <<FK>>
+			seat_id : bigint <<FK>>
+			unit_price : decimal(12,2)
+		}
+		
+		programs ||--o{ showtimes
+			showtimes ||--o{ seats
+				showtimes ||--o{ orders
+					users ||--o{ orders : customer
+						users ||--o{ orders : delivery_staff
+							orders ||--o{ items
+								seats ||--o{ items
+@enduml

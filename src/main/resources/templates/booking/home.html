@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="https://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>OBS - Chương trình biểu diễn</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header class="topbar">
+    <a class="brand" th:href="@{/}">OBS</a>
+    <nav>
+        <a th:href="@{/orders}" sec:authorize="isAuthenticated()">Đơn hàng</a>
+        <a th:href="@{/delivery}" sec:authorize="hasRole('DELIVERY_STAFF')">Giao vé</a>
+        <a th:href="@{/admin}" sec:authorize="hasRole('ADMIN')">Quản lý</a>
+        <a th:href="@{/account}" sec:authorize="isAuthenticated()">Tài khoản</a>
+        <a th:href="@{/login}" sec:authorize="!isAuthenticated()">Đăng nhập</a>
+        <form th:action="@{/logout}" method="post" sec:authorize="isAuthenticated()">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            <button type="submit">Đăng xuất</button>
+        </form>
+    </nav>
+</header>
+<main class="page">
+    <div class="alert success" th:if="${success}" th:text="${success}"></div>
+    <section class="section-head">
+        <div>
+            <h1>Chương trình đang mở bán</h1>
+            <p class="muted">Chọn suất diễn, kiểm tra ghế trống và đặt vé trực tuyến.</p>
+        </div>
+    </section>
+    <section class="showtime-grid">
+        <article class="show-card" th:each="showtime : ${showtimes}">
+            <img th:if="${showtime.program.posterUrl}" th:src="${showtime.program.posterUrl}" alt="">
+            <div class="show-card-body">
+                <h2 th:text="${showtime.program.title}">Tên chương trình</h2>
+                <p th:text="${showtime.program.description}">Mô tả</p>
+                <dl>
+                    <div><dt>Địa điểm</dt><dd th:text="${showtime.program.venue}"></dd></div>
+                    <div><dt>Thời gian</dt><dd th:text="${#temporals.format(showtime.startsAt, 'HH:mm dd/MM/yyyy')}"></dd></div>
+                    <div><dt>Giá gốc</dt><dd th:text="${#numbers.formatDecimal(showtime.basePrice, 0, 'COMMA', 0, 'POINT')} + ' VND'"></dd></div>
+                    <div th:if="${showtime.discountPercent > 0}"><dt>Giảm giá</dt><dd th:text="${showtime.discountPercent} + '%'"></dd></div>
+                </dl>
+                <a class="button primary" th:href="@{/booking/{id}(id=${showtime.id})}">Chọn ghế</a>
+            </div>
+        </article>
+    </section>
+</main>
+</body>
+</html>
